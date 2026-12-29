@@ -74,3 +74,21 @@ hex langsung di komponen.
 - Tanpa CDN, tanpa Google Fonts, tanpa script pihak ketiga → aman dibuka offline dan cepat.
 - Palet warna hanya di `:root` `src/styles.css`.
 - Tabel harga berubah otomatis jadi kartu di layar < 980 px.
+
+## Stack (diperbarui 29 Des 2026)
+
+| Paket | Versi |
+| --- | --- |
+| React + React DOM | 19.3.1 |
+| Vite | 8.4.6 (Rolldown) |
+| @vitejs/plugin-react | 6.4.0 |
+| TypeScript | 7.1.2 (strict) |
+
+Catatan upgrade:
+- TypeScript 7 mewajibkan deklarasi tipe untuk impor efek-samping, karena itu
+  ada `src/vite-env.d.ts` (`/// <reference types="vite/client" />` + `*.css`).
+- Hasil build tetap tanpa CDN/font eksternal; ukuran `dist` saat ini:
+  CSS 12,21 kB (gzip 3,32 kB) dan JS 239,30 kB (gzip 75,45 kB).
+  JS lebih besar dari versi React 18 karena runtime React 19 memang lebih besar.
+- Tampilan tidak berubah: tinggi halaman desktop 5893 px, mobile 10451 px,
+  semua 7 screenshot (520×1092) termuat, 12 tombol WhatsApp aktif, tanpa error konsol.

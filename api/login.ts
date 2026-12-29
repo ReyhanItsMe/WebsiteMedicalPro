@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { emailMatches, verifyPassword } from './_lib/admin.js'
+import { adminConfigured, emailMatches, verifyPassword } from './_lib/admin.js'
 import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
 import { clearCookies, issuePending } from './_lib/session.js'
 import { loadTotpSecret } from './_lib/supabase.js'
@@ -8,6 +8,9 @@ import { loadTotpSecret } from './_lib/supabase.js'
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   noStore(res)
   if (!allow(req, res, ['POST'])) return
+  if (!adminConfigured()) {
+    return fail(res, 503, 'Halaman admin belum dikonfigurasi: ADMIN_EMAIL / ADMIN_PASSWORD_HASH belum diisi di Vercel.')
+  }
   const input = body(req)
   const email = str(input, 'email', 200)
   const password = str(input, 'password', 200)

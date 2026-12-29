@@ -18,6 +18,13 @@ export async function verifyPassword(password: string): Promise<boolean> {
   }
 }
 
+/** True bila env admin (email + hash password) sudah lengkap di Vercel. */
+export function adminConfigured(): boolean {
+  return Boolean(
+    (process.env.ADMIN_EMAIL ?? '').trim() && (process.env.ADMIN_PASSWORD_HASH ?? '').trim(),
+  )
+}
+
 /** Email admin dibandingkan tanpa membocorkan panjang/isi. */
 export function emailMatches(email: string): boolean {
   const expected = env('ADMIN_EMAIL').toLowerCase()

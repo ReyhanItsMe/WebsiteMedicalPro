@@ -9,7 +9,7 @@ Repo ini **private** dan terpisah dari repo aplikasi (`MedicalPro`).
 | --- | --- |
 | Hero | Janji utama: UKS rapi walau internet mati + CTA WhatsApp |
 | Fitur | 12 kartu fitur (scan QR, rekam medis, inventaris bersatuan, statistik, jadwal piket, SPJ, kas/RAB, host + HP relawan, lisensi, offline, relawan/sanksi) |
-| Tampilan aplikasi | 4 tangkapan layar (dasbor, scan QR, inventaris, statistik) — **digambar dengan HTML/CSS**, jadi tajam di semua layar |
+| Tampilan aplikasi | 7 **tangkapan layar asli** aplikasi (statistik, inventaris, presensi, kas & RAB, master kelas, catat pasien, tambah barang) — sudah dikompres WebP tapi tetap tajam |
 | Cara pakai | 3 langkah + penjelasan kenapa lisensi terikat nama sekolah |
 | Pricelist | Tabel lengkap 4 paket (Client NONE, PMR, SCHOOL, Add-on Cloud) + catatan early bird & lisensi |
 | FAQ | 6 pertanyaan umum |
@@ -49,14 +49,25 @@ src/
 public/logo.png             logo MedicalPro (dipakai nav, hero, mockup, footer)
 ```
 
-## Mengganti tangkapan layar asli
+## Tangkapan layar
 
-Saat ini “screenshot” berupa mockup CSS (`src/components/PhoneMockup.tsx`) supaya halaman tetap ringan dan
-tidak butuh aset biner. Kalau ingin memakai gambar asli dari HP:
+Gambar di `public/screenshots/` adalah screenshot asli dari aplikasi (720×1600), dipotong bagian
+navigation bar Android-nya, lalu:
 
-1. Simpan gambar di `public/screenshots/` (mis. `dasbor.png`).
-2. Ganti isi komponen layar terkait dengan `<img src="/screenshots/dasbor.png" alt="..." />`
-   di dalam `.phone-screen` (ukuran layar 238×488 px, rasio ± 9:19).
+- diperkecil ke **520 px** lebar (≈ 2× lebar tampilan 232–246 px → tetap tajam di layar retina),
+- di-*unsharp mask* ringan supaya teks tidak keruh,
+- disimpan **WebP kualitas 86** → total 7 gambar hanya ± 200 KB (dari 740 KB PNG).
+
+Menambah/mengganti screenshot:
+
+1. Taruh file baru di `public/screenshots/` (WebP/PNG).
+2. Daftarkan di `src/components/ScreenshotPhone.tsx` → array `SHOTS` (`file`, `label`, `alt`).
+
+## Tema
+
+Putih + aksen merah sesuai aplikasi: `--accent: #c8102e`, `--accent-dark: #8c0202`,
+`--accent-soft: #fdecef`. Semua warna didefinisikan di `:root` `src/styles.css` — jangan menulis
+hex langsung di komponen.
 
 ## Catatan teknis
 

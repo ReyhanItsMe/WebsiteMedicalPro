@@ -103,8 +103,8 @@ export const FEATURES: Feature[] = [
   },
   {
     icon: 'chart',
-    title: 'Statistik transparan',
-    desc: 'Semua kunjungan tercatat: kasus terbanyak, tren bulanan, jam sibuk UKS, rekap per kelas.',
+    title: 'Statistik lengkap',
+    desc: 'Rentang tanggal bebas, total kunjungan, siswa dilayani, durasi rata-rata, sampai tanda vital dan tindak lanjut.',
   },
   {
     icon: 'calendar',

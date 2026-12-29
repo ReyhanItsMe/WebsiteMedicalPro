@@ -1,5 +1,5 @@
 import { WhatsAppIcon } from '../components/Icon'
-import { PhoneMockup } from '../components/PhoneMockup'
+import { ScreenshotPhone, SHOTS } from '../components/ScreenshotPhone'
 import { STATS } from '../data/content'
 import { WA_GENERAL, waLink } from '../lib/wa'
 
@@ -41,7 +41,11 @@ export function Hero() {
           </div>
         </div>
         <div className="hero-visual">
-          <PhoneMockup screen="dashboard" label="Dasbor UKS hari ini" />
+          <ScreenshotPhone
+            file={SHOTS[5].file}
+            label="Catat pasien & berobat"
+            alt={SHOTS[5].alt}
+          />
           <div className="hero-float">
             <span className="dot-live" />
             Host aktif • 6 HP relawan tersambung

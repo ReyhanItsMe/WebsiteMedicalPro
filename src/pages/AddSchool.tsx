@@ -26,10 +26,15 @@ interface Preview {
 interface GrantResult {
   action: 'CREATE' | 'RENEW'
   school_name: string
+  plan?: string
+  starts_at?: string
   expires_at: string
   grace_until: string
   duration_days: number
+  grace_days?: number
   renewed_count: number
+  /** Token yang dikirim ke sekolah untuk diisi di menu Setelan → Cloud. */
+  cloud_token?: string
 }
 
 const DURATIONS = [
@@ -81,8 +86,22 @@ export function AddSchoolPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [result, setResult] = useState<GrantResult | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const idleRef = useRef<number | undefined>(undefined)
+
+  /** Salin token Cloud untuk dikirim ke sekolah. */
+  const copyToken = async () => {
+    const token = result?.cloud_token
+    if (!token) return
+    try {
+      await navigator.clipboard.writeText(token)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2500)
+    } catch {
+      setError('Penyalinan otomatis diblokir peramban. Pilih teks token lalu salin manual.')
+    }
+  }
 
   const logout = useCallback(async (why?: string) => {
     try {
@@ -203,6 +222,7 @@ export function AddSchoolPage() {
         password: confirmPassword,
       })
       setResult(r.result)
+      setCopied(false)
       setPreview(null)
       setConfirmPassword('')
       setLicenseCode('')
@@ -234,7 +254,7 @@ export function AddSchoolPage() {
           <section className="admin__card">
             <h1>Server admin belum siap</h1>
             <p className="admin__muted">
-              Halaman ini memerlukan Vercel Environment Variables. Periksa <code>SESSION_SECRET</code>,{' '}
+              Halaman ini memerlukan pengaturan server (Vercel Environment Variables). Periksa <code>SESSION_SECRET</code>,{' '}
               <code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD_HASH</code>, <code>SUPABASE_URL</code>,{' '}
               <code>SUPABASE_SERVICE_ROLE_KEY</code>, dan <code>LICENSE_PUBLIC_KEY</code>.
             </p>
@@ -244,7 +264,7 @@ export function AddSchoolPage() {
         {phase === 'anonymous' && (
           <section className="admin__card">
             <h1>Masuk admin</h1>
-            <p className="admin__muted">Halaman internal penerbitan lisensi Cloud sekolah.</p>
+            <p className="admin__muted">Halaman internal penerbitan langganan Cloud sekolah (khusus admin).</p>
             {notice && <p className="admin__notice">{notice}</p>}
             <form onSubmit={submitLogin} className="admin__form">
               <label>
@@ -349,8 +369,8 @@ export function AddSchoolPage() {
             <section className="admin__card">
               <h1>Kelola Akun Sekolah Cloud</h1>
               <p className="admin__muted">
-                Nama sekolah diambil otomatis dari kode lisensi offline (Ed25519). Jika sekolah belum ada, akun Cloud
-                dibuat baru; jika sudah ada, masa aktif diperpanjang dari tanggal berakhir yang berjalan.
+                Nama sekolah diambil otomatis dari kode lisensi resmi sekolah. Jika sekolah belum terdaftar, langganan Cloud
+                dibuat baru; jika sudah ada, masa aktif ditambahkan dari tanggal berakhir yang sedang berjalan.
               </p>
               <form onSubmit={submitPreview} className="admin__form">
                 <label>
@@ -391,22 +411,62 @@ export function AddSchoolPage() {
             </section>
 
             {result && (
-              <section className="admin__card admin__card--ok">
-                <h2>
-                  <Icon name="shield" size={20} /> Berhasil
-                </h2>
-                <dl className="admin__kv">
-                  <dt>Aksi</dt>
-                  <dd>{result.action === 'CREATE' ? 'Buat baru' : 'Perpanjang'}</dd>
-                  <dt>Sekolah</dt>
-                  <dd>{result.school_name}</dd>
-                  <dt>Masa aktif</dt>
-                  <dd>{fmt(result.expires_at)}</dd>
-                  <dt>Masa tenggang (7 hari)</dt>
-                  <dd>{fmt(result.grace_until)}</dd>
-                  <dt>Durasi ditambahkan</dt>
-                  <dd>{result.duration_days} hari</dd>
+              /* Kartu ringkasan: rapi, kontras, dan siap di-screenshot lalu
+                 dikirim ke sekolah (WhatsApp/email). Tombol Salin terpisah
+                 supaya tidak ikut mengganggu tampilan saat dipotret. */
+              <section className="result-card" aria-label="Ringkasan lisensi Cloud">
+                <header className="result-card__head">
+                  <div className="result-card__brand">
+                    <img src="/logo.png" alt="" width={26} height={26} />
+                    <span>MedicalPro · Lisensi Cloud</span>
+                  </div>
+                  <span className="result-card__status">
+                    <Icon name="shield" size={15} /> {result.action === 'CREATE' ? 'Aktivasi Baru · Aktif' : 'Perpanjangan · Aktif'}
+                  </span>
+                </header>
+
+                <h2 className="result-card__school">{result.school_name}</h2>
+                <p className="result-card__sub">
+                  {result.plan === 'PMR' ? 'Paket Komunitas (PMR)' : 'Paket Sekolah'} · {result.duration_days} hari
+                </p>
+
+                <div className="result-card__token">
+                  <p className="result-card__label">Token Cloud (tempel di menu Setelan → Cloud)</p>
+                  <div className="result-card__token-row">
+                    <code className="result-card__token-value">{result.cloud_token ?? '—'}</code>
+                    <button type="button" className="result-card__copy" onClick={() => void copyToken()} disabled={!result.cloud_token}>
+                      <Icon name="copy" size={14} /> {copied ? 'Tersalin' : 'Salin'}
+                    </button>
+                  </div>
+                </div>
+
+                <dl className="result-card__grid">
+                  <div>
+                    <dt>Jenis Aksi</dt>
+                    <dd>{result.action === 'CREATE' ? 'Aktivasi Baru' : 'Perpanjangan'}</dd>
+                  </div>
+                  <div>
+                    <dt>Durasi Langganan</dt>
+                    <dd>{result.duration_days} hari</dd>
+                  </div>
+                  <div>
+                    <dt>Tanggal Mulai</dt>
+                    <dd>{fmt(result.starts_at ?? null)}</dd>
+                  </div>
+                  <div>
+                    <dt>Berlaku Sampai</dt>
+                    <dd className="result-card__strong">{fmt(result.expires_at)}</dd>
+                  </div>
+                  <div className="result-card__wide">
+                    <dt>Batas Masa Tenggang Backup (+{result.grace_days ?? 7} hari)</dt>
+                    <dd>{fmt(result.grace_until)}</dd>
+                  </div>
                 </dl>
+
+                <p className="result-card__note">
+                  Data sekolah tetap bisa dibaca dan di-backup sampai batas masa tenggang. Sesudah itu aplikasi kembali
+                  membaca dari perangkat saja hingga langganan diperpanjang.
+                </p>
               </section>
             )}
           </>

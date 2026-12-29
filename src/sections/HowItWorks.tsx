@@ -4,7 +4,7 @@ const STEPS = [
   {
     n: '01',
     title: 'Satu laptop jadi Host UKS',
-    body: 'Instal aplikasi di laptop UKS, aktifkan Host Mode. Database tersimpan di laptop sekolah — tetap jalan walau internet mati.',
+    body: 'Instal aplikasi di laptop UKS, lalu nyalakan mode Akun Pusat. Data sekolah tersimpan di laptop itu — tetap jalan walau internet mati.',
   },
   {
     n: '02',
@@ -14,7 +14,7 @@ const STEPS = [
   {
     n: '03',
     title: 'Aktivasi kode lisensi',
-    body: 'Kode lisensi Ed25519 terikat ke nama sekolah, bukan device ID. Laptop rusak atau install ulang? Pakai kode yang sama.',
+    body: 'Kode lisensi resmi terikat ke nama sekolah, bukan ke perangkat. Laptop rusak atau install ulang? Pakai kode yang sama.',
   },
 ] as const
 
@@ -42,9 +42,8 @@ export function HowItWorks() {
           <div>
             <strong>Kenapa lisensi terikat nama sekolah?</strong>
             <p>
-              Kode ditandatangani secara digital (Ed25519) dan berisi nama sekolahmu. Jadi tidak akan hangus saat
-              laptop UKS diganti, di-service, atau aplikasi di-install ulang — cukup tempel kode lisensi lagi dan
-              pulihkan backup.
+              Kode lisensi resmi berisi nama sekolahmu, jadi tidak akan hangus saat laptop UKS diganti, di-service,
+              atau aplikasi dipasang ulang — cukup tempel kode lisensi lagi dan pulihkan cadangan datanya.
             </p>
           </div>
         </div>

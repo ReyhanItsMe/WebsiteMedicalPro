@@ -17,7 +17,10 @@ interface GrantResult {
   starts_at: string
   expires_at: string
   grace_until: string
+  grace_days?: number
   renewed_count: number
+  /** Token yang dibagikan ke sekolah (dipakai di aplikasi → Verifikasi). */
+  cloud_token?: string
 }
 
 /**

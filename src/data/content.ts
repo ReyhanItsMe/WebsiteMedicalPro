@@ -84,6 +84,7 @@ export type IconName =
   | 'shield'
   | 'cash'
   | 'phone'
+  | 'copy'
 
 export const FEATURES: Feature[] = [
   {
@@ -134,7 +135,7 @@ export const FEATURES: Feature[] = [
   {
     icon: 'key',
     title: 'Lisensi terikat nama sekolah',
-    desc: 'Kode digital Ed25519 untuk nama sekolahmu — bukan Hardware/Device ID. Laptop UKS rusak atau install ulang, lisensi tetap sah.',
+    desc: 'Kode lisensi resmi memakai nama sekolahmu, bukan nomor perangkat. Laptop UKS rusak atau dipasang ulang, lisensi tetap sah.',
   },
   {
     icon: 'shield',
@@ -149,7 +150,7 @@ export const FEATURES: Feature[] = [
 ]
 
 export const NOTES: string[] = [
-  'Lisensi Offline/LAN memakai kode digital Ed25519 yang terikat ke nama sekolah (bukan Hardware/Device ID), sehingga aman jika laptop UKS rusak atau di-install ulang.',
+  'Lisensi Offline/LAN memakai kode lisensi resmi yang terikat ke nama sekolah (bukan nomor perangkat), sehingga aman jika laptop UKS rusak atau dipasang ulang.',
   'Promo early bird berlaku untuk 5–10 sekolah pertama.',
   'Cloud/Online bisa diaktifkan belakangan dari mode Offline, dan jika berhenti berlangganan data tetap bisa di-export/backup kembali ke mode Offline.',
 ]
@@ -161,7 +162,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Bagaimana kalau laptop UKS rusak atau di-install ulang?',
-    a: 'Lisensi terikat pada nama sekolah, bukan hardware. Pasang ulang aplikasi, tempel kembali kode lisensi, lalu pulihkan backup database. Tidak perlu beli lisensi baru.',
+    a: 'Lisensi terikat pada nama sekolah, bukan perangkatnya. Pasang ulang aplikasi, tempel kembali kode lisensi, lalu pulihkan cadangan data. Tidak perlu beli lisensi baru.',
   },
   {
     q: 'Berapa HP relawan yang bisa dipakai?',

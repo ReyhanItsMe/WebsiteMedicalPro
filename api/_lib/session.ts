@@ -41,19 +41,32 @@ function readCookie(req: VercelRequest, name: string): string | undefined {
   return undefined
 }
 
+/**
+ * Menambahkan satu `Set-Cookie` tanpa menghapus yang sudah ada.
+ *
+ * Penting: `res.setHeader('Set-Cookie', ...)` **mengganti** nilai sebelumnya.
+ * Sebelumnya `issueSession()` menulis cookie sesi lalu cookie "hapus pending",
+ * sehingga cookie sesi `mp_admin` terbuang dan setiap permintaan sesudah login
+ * selalu dijawab "Sesi berakhir. Masuk ulang." — akar masalah bug admin.
+ */
+function pushCookie(res: VercelResponse, cookie: string) {
+  const prev = res.getHeader('Set-Cookie')
+  const list: string[] = Array.isArray(prev) ? [...prev].map(String) : prev ? [String(prev)] : []
+  list.push(cookie)
+  res.setHeader('Set-Cookie', list)
+}
+
+function secureFlag(): string {
+  return process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production' ? '; Secure' : ''
+}
+
 function write(res: VercelResponse, name: string, value: string, maxAge: number) {
-  const secure = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production'
-  res.setHeader(
-    'Set-Cookie',
-    `${name}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure ? '; Secure' : ''}`,
-  )
+  pushCookie(res, `${name}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureFlag()}`)
 }
 
 export function clearCookies(res: VercelResponse) {
-  res.setHeader('Set-Cookie', [
-    `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`,
-    `${PENDING}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`,
-  ])
+  pushCookie(res, `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secureFlag()}`)
+  pushCookie(res, `${PENDING}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secureFlag()}`)
 }
 
 /** Sesi sementara setelah password benar, hanya boleh dipakai untuk verifikasi TOTP. */
@@ -64,6 +77,7 @@ export function issuePending(res: VercelResponse, email: string) {
 
 export function issueSession(res: VercelResponse, email: string) {
   const now = Math.floor(Date.now() / 1000)
+  // Cookie sesi penuh + pembersihan cookie pending, keduanya harus sampai ke browser.
   write(res, COOKIE, sign({ v: 1, sub: email, iat: now, exp: now + IDLE_SECONDS, stage: 'full' }), IDLE_SECONDS)
   write(res, PENDING, '', 0)
 }

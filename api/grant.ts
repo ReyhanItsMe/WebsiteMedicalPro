@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { emailMatches, verifyPassword } from './_lib/admin.js'
 import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
 import { verifyLicense } from './_lib/license.js'
-import { requireSession } from './_lib/session.js'
+import { clearCookies, requireSession } from './_lib/session.js'
 import { rpc } from './_lib/supabase.js'
 
 const MONTHS = [1, 3, 6, 12]
@@ -28,7 +28,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   noStore(res)
   if (!allow(req, res, ['POST'])) return
   const email = requireSession(req, res)
-  if (!email || !emailMatches(email)) return fail(res, 401, 'Sesi berakhir. Masuk ulang.')
+  if (!email || !emailMatches(email)) {
+    // Sesi tidak valid/kedaluwarsa: buang cookie basi supaya browser tidak mengirim token rusak.
+    clearCookies(res)
+    return fail(res, 401, 'Sesi berakhir. Masuk ulang.')
+  }
 
   const input = body(req)
   const licenseCode = str(input, 'license_code', 4000)

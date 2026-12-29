@@ -49,7 +49,11 @@ async function api<T>(path: string, payload?: unknown): Promise<T> {
     body: payload === undefined ? undefined : JSON.stringify(payload),
   })
   const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string } & Record<string, unknown>
-  if (!res.ok || data.ok === false) throw new Error(data.error ?? 'Permintaan gagal')
+  if (!res.ok || data.ok === false) {
+    const err = new Error(data.error ?? 'Permintaan gagal') as Error & { status?: number }
+    err.status = res.status
+    throw err
+  }
   return data as T
 }
 
@@ -159,6 +163,21 @@ export function AddSchoolPage() {
     }
   }
 
+  /** Sesi hilang/kedaluwarsa di tengah jalan → kembali ke login dengan penjelasan. */
+  const handleAuthError = (err: unknown) => {
+    const e = err as Error & { status?: number }
+    if (e.status === 401) {
+      setPhase('anonymous')
+      setPassword('')
+      setCode('')
+      setConfirmPassword('')
+      setPreview(null)
+      setNotice('Sesi berakhir. Silakan masuk ulang.')
+      return
+    }
+    setError(e.message)
+  }
+
   const submitPreview = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true)
@@ -168,7 +187,7 @@ export function AddSchoolPage() {
       const r = await api<{ preview: Preview }>('preview', { license_code: licenseCode, months, password: confirmPassword })
       setPreview(r.preview)
     } catch (err) {
-      setError((err as Error).message)
+      handleAuthError(err)
     } finally {
       setBusy(false)
     }
@@ -188,7 +207,7 @@ export function AddSchoolPage() {
       setConfirmPassword('')
       setLicenseCode('')
     } catch (err) {
-      setError((err as Error).message)
+      handleAuthError(err)
     } finally {
       setBusy(false)
     }

@@ -92,3 +92,37 @@ Catatan upgrade:
   JS lebih besar dari versi React 18 karena runtime React 19 memang lebih besar.
 - Tampilan tidak berubah: tinggi halaman desktop 5893 px, mobile 10451 px,
   semua 7 screenshot (520×1092) termuat, 12 tombol WhatsApp aktif, tanpa error konsol.
+
+## Halaman admin internal `/addschoolpage`
+
+Halaman ini **tidak ditautkan** dari UI publik mana pun, memakai `X-Robots-Tag: noindex`,
+dan seluruh rute selain `/` dan `/addschoolpage` dialihkan ke `/`.
+
+Semua logika sensitif berjalan di Vercel Serverless Functions (`api/`):
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `POST /api/login` | email + password admin (langkah 1, sesi sementara 5 menit) |
+| `POST /api/totp-setup` | setup Authenticator pertama kali & verifikasi kode 6 digit |
+| `GET /api/status` | keadaan sesi (`anonymous` / `need_setup` / `need_totp` / `authenticated`) |
+| `POST /api/preview` | ringkasan: nama sekolah, aksi (Buat Baru / Perpanjang), tanggal berakhir baru |
+| `POST /api/grant` | eksekusi tulis ke Supabase (butuh konfirmasi password admin) |
+| `POST /api/logout` | hapus cookie sesi |
+
+Keamanan yang diterapkan:
+
+* Kredensial & kunci hanya dari **Vercel Environment Variables** (lihat `.env.example`).
+* Cookie sesi `HttpOnly; SameSite=Strict; Secure` berisi klaim bertanda tangan HMAC-SHA256.
+* Sesi **berakhir otomatis setelah 1 jam tanpa aktivitas** (diperpanjang tiap request sah;
+  frontend juga punya timer idle yang memanggil `/api/logout`).
+* Kode lisensi diverifikasi tanda tangan **Ed25519** di server memakai `LICENSE_PUBLIC_KEY`;
+  nama sekolah diambil dari payload lisensi, bukan diketik manual.
+* Penulisan Supabase lewat RPC `SECURITY DEFINER` yang hanya boleh dipanggil `service_role`
+  (`admin_license_preview`, `admin_grant_cloud_license`).
+* `SUPABASE_SERVICE_ROLE_KEY` tidak pernah dikirim ke browser.
+
+Langkah deploy (manual, sekali saja):
+
+1. Isi semua variabel di **Vercel → Project → Settings → Environment Variables** (Production + Preview).
+2. `npm i` lalu `vercel --prod` (atau hubungkan repo ke Vercel).
+3. Buka `https://<domain>/addschoolpage` → login → setup Authenticator → kelola lisensi Cloud.

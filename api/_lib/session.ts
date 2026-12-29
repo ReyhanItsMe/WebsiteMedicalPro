@@ -1,0 +1,83 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { b64url, env, fromB64url, hmac, timingSafeEqual } from './crypto'
+
+const COOKIE = 'mp_admin'
+const PENDING = 'mp_admin_pending'
+/** Sesi berakhir otomatis setelah 1 jam tanpa aktivitas (sliding window). */
+export const IDLE_SECONDS = 3600
+
+type Claims = { v: 1; sub: string; iat: number; exp: number; stage: 'pending' | 'full' }
+
+function secret(): string {
+  return env('SESSION_SECRET')
+}
+
+function sign(claims: Claims): string {
+  const payload = b64url(Buffer.from(JSON.stringify(claims), 'utf8'))
+  return `${payload}.${hmac(payload, secret())}`
+}
+
+function read(token: string | undefined): Claims | null {
+  if (!token) return null
+  const [payload, sig] = token.split('.')
+  if (!payload || !sig) return null
+  if (!timingSafeEqual(sig, hmac(payload, secret()))) return null
+  try {
+    const claims = JSON.parse(fromB64url(payload).toString('utf8')) as Claims
+    if (claims.v !== 1 || typeof claims.exp !== 'number') return null
+    if (claims.exp * 1000 < Date.now()) return null
+    return claims
+  } catch {
+    return null
+  }
+}
+
+function readCookie(req: VercelRequest, name: string): string | undefined {
+  const raw = req.headers.cookie ?? ''
+  for (const part of raw.split(';')) {
+    const [k, ...rest] = part.trim().split('=')
+    if (k === name) return rest.join('=')
+  }
+  return undefined
+}
+
+function write(res: VercelResponse, name: string, value: string, maxAge: number) {
+  const secure = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production'
+  res.setHeader(
+    'Set-Cookie',
+    `${name}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure ? '; Secure' : ''}`,
+  )
+}
+
+export function clearCookies(res: VercelResponse) {
+  res.setHeader('Set-Cookie', [
+    `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`,
+    `${PENDING}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`,
+  ])
+}
+
+/** Sesi sementara setelah password benar, hanya boleh dipakai untuk verifikasi TOTP. */
+export function issuePending(res: VercelResponse, email: string) {
+  const now = Math.floor(Date.now() / 1000)
+  write(res, PENDING, sign({ v: 1, sub: email, iat: now, exp: now + 300, stage: 'pending' }), 300)
+}
+
+export function issueSession(res: VercelResponse, email: string) {
+  const now = Math.floor(Date.now() / 1000)
+  write(res, COOKIE, sign({ v: 1, sub: email, iat: now, exp: now + IDLE_SECONDS, stage: 'full' }), IDLE_SECONDS)
+  write(res, PENDING, '', 0)
+}
+
+export function pendingEmail(req: VercelRequest): string | null {
+  const claims = read(readCookie(req, PENDING))
+  return claims && claims.stage === 'pending' ? claims.sub : null
+}
+
+/** Sesi penuh + perpanjangan otomatis (setiap aktivitas menggeser batas 1 jam). */
+export function requireSession(req: VercelRequest, res: VercelResponse): string | null {
+  const claims = read(readCookie(req, COOKIE))
+  if (!claims || claims.stage !== 'full') return null
+  const now = Math.floor(Date.now() / 1000)
+  write(res, COOKIE, sign({ ...claims, iat: now, exp: now + IDLE_SECONDS }), IDLE_SECONDS)
+  return claims.sub
+}

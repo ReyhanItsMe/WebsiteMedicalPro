@@ -1,0 +1,55 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { emailMatches, verifyPassword } from './_lib/admin'
+import { allow, body, fail, noStore, ok, str } from './_lib/http'
+import { verifyLicense } from './_lib/license'
+import { requireSession } from './_lib/session'
+import { rpc } from './_lib/supabase'
+
+const MONTHS = [1, 3, 6, 12]
+
+interface GrantResult {
+  action: 'CREATE' | 'RENEW'
+  school_id: string
+  school_name: string
+  license_id: string
+  plan: string
+  duration_days: number
+  starts_at: string
+  expires_at: string
+  grace_until: string
+  renewed_count: number
+}
+
+/**
+ * Eksekusi penulisan ke Supabase: buat sekolah + lisensi Cloud, atau perpanjang
+ * dari tanggal berakhir yang sedang berjalan. Wajib konfirmasi password admin.
+ */
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  noStore(res)
+  if (!allow(req, res, ['POST'])) return
+  const email = requireSession(req, res)
+  if (!email || !emailMatches(email)) return fail(res, 401, 'Sesi berakhir. Masuk ulang.')
+
+  const input = body(req)
+  const licenseCode = str(input, 'license_code', 4000)
+  const months = Number(input.months ?? 12)
+  if (!MONTHS.includes(months)) return fail(res, 400, 'Durasi langganan tidak valid')
+  if (!(await verifyPassword(str(input, 'password', 200)))) {
+    return fail(res, 401, 'Password admin salah')
+  }
+
+  try {
+    const license = verifyLicense(licenseCode)
+    const result = await rpc<GrantResult>('admin_grant_cloud_license', {
+      p_school_name: license.school,
+      p_offline_license_id: license.id,
+      p_username: str(input, 'username', 60) || 'admin-uks',
+      p_plan: license.tier === 'PMR' ? 'PMR' : 'SCHOOL',
+      p_duration_days: months * 30,
+      p_level: str(input, 'level', 10) || 'SMA',
+    })
+    return ok(res, { result })
+  } catch (e) {
+    return fail(res, 400, (e as Error).message)
+  }
+}

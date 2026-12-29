@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { b64url, env, fromB64url, hmac, timingSafeEqual } from './crypto'
+import { b64url, env, fromB64url, hmac, timingSafeEqual } from './crypto.js'
 
 const COOKIE = 'mp_admin'
 const PENDING = 'mp_admin_pending'

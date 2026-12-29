@@ -1,4 +1,4 @@
-import { env } from './crypto'
+import { env, unseal } from './crypto.js'
 
 export type Json = Record<string, unknown>
 
@@ -31,10 +31,14 @@ export function rpc<T>(name: string, args: Json): Promise<T> {
   return rest<T>(`rpc/${name}`, { method: 'POST', body: JSON.stringify(args) })
 }
 
-/** Rahasia TOTP admin: baris tunggal di tabel admin_state (RLS tanpa policy). */
+/**
+ * Rahasia TOTP admin (base32) atau null bila belum pernah disiapkan.
+ * Nilai di database tersegel AES-256-GCM, jadi selalu dibuka dulu sebelum dipakai.
+ */
 export async function loadTotpSecret(): Promise<string | null> {
   const rows = await rest<Array<{ totp_secret_enc: string }>>('admin_state?select=totp_secret_enc&id=eq.1')
-  return rows.length > 0 ? rows[0].totp_secret_enc : null
+  if (rows.length === 0) return null
+  return unseal(rows[0].totp_secret_enc).trim() || null
 }
 
 export async function saveTotpSecret(sealed: string): Promise<void> {

@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { env, seal } from './_lib/crypto'
-import { emailMatches } from './_lib/admin'
-import { allow, body, fail, noStore, ok, str } from './_lib/http'
-import { issueSession, pendingEmail } from './_lib/session'
-import { loadTotpSecret, saveTotpSecret } from './_lib/supabase'
-import { otpauthUrl, randomSecret, verifyTotp } from './_lib/totp'
+import { env, seal } from './_lib/crypto.js'
+import { emailMatches } from './_lib/admin.js'
+import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
+import { issueSession, pendingEmail } from './_lib/session.js'
+import { loadTotpSecret, saveTotpSecret } from './_lib/supabase.js'
+import { otpauthUrl, randomSecret, verifyTotp } from './_lib/totp.js'
 
 /**
  * Setup Authenticator pada login pertama, atau verifikasi kode 6 digit pada login

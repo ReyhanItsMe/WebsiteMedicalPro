@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { emailMatches, verifyPassword } from './_lib/admin'
-import { allow, body, fail, noStore, ok, str } from './_lib/http'
-import { issuePending } from './_lib/session'
-import { loadTotpSecret } from './_lib/supabase'
+import { emailMatches, verifyPassword } from './_lib/admin.js'
+import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
+import { clearCookies, issuePending } from './_lib/session.js'
+import { loadTotpSecret } from './_lib/supabase.js'
 
 /** Langkah 1: email + password admin. Belum memberi sesi penuh. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -22,6 +22,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   issuePending(res, email)
-  const secret = await loadTotpSecret()
-  return ok(res, { next: secret ? 'totp' : 'setup' })
+  try {
+    const secret = await loadTotpSecret()
+    return ok(res, { next: secret ? 'totp' : 'setup' })
+  } catch (e) {
+    // Jangan biarkan login tampak berhasil bila status Authenticator tidak bisa dipastikan.
+    clearCookies(res)
+    console.error('login: gagal membaca admin_state', (e as Error).message)
+    return fail(res, 503, 'Layanan database admin tidak dapat dihubungi. Coba lagi sebentar.')
+  }
 }

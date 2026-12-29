@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { env, fromB64url } from './crypto'
+import { env, fromB64url } from './crypto.js'
 
 export interface LicensePayload {
   school: string

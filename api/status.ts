@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { emailMatches, verifyPassword } from './_lib/admin'
-import { env } from './_lib/crypto'
-import { allow, fail, noStore, ok } from './_lib/http'
-import { pendingEmail, requireSession } from './_lib/session'
-import { loadTotpSecret } from './_lib/supabase'
+import { emailMatches, verifyPassword } from './_lib/admin.js'
+import { env } from './_lib/crypto.js'
+import { allow, fail, noStore, ok } from './_lib/http.js'
+import { pendingEmail, requireSession } from './_lib/session.js'
+import { loadTotpSecret } from './_lib/supabase.js'
 
 /** Status sesi untuk halaman admin: belum masuk, perlu setup TOTP, atau sudah masuk. */
 export default async function handler(req: VercelRequest, res: VercelResponse) {

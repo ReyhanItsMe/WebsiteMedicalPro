@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { emailMatches, verifyPassword } from './_lib/admin'
-import { allow, body, fail, noStore, ok, str } from './_lib/http'
-import { verifyLicense } from './_lib/license'
-import { requireSession } from './_lib/session'
-import { rpc } from './_lib/supabase'
+import { emailMatches, verifyPassword } from './_lib/admin.js'
+import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
+import { verifyLicense } from './_lib/license.js'
+import { requireSession } from './_lib/session.js'
+import { rpc } from './_lib/supabase.js'
 
 const MONTHS = [1, 3, 6, 12]
 

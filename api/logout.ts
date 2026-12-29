@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { allow, noStore, ok } from './_lib/http'
-import { clearCookies } from './_lib/session'
+import { allow, noStore, ok } from './_lib/http.js'
+import { clearCookies } from './_lib/session.js'
 
 export default function handler(req: VercelRequest, res: VercelResponse) {
   noStore(res)

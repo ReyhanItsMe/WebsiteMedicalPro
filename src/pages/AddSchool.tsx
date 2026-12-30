@@ -83,6 +83,7 @@ export function AddSchoolPage() {
   // form lisensi
   const [licenseCode, setLicenseCode] = useState('')
   const [months, setMonths] = useState(12)
+  const [level, setLevel] = useState('SMA')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [result, setResult] = useState<GrantResult | null>(null)
@@ -219,6 +220,7 @@ export function AddSchoolPage() {
       const r = await api<{ result: GrantResult }>('grant', {
         license_code: licenseCode,
         months,
+        level,
         password: confirmPassword,
       })
       setResult(r.result)
@@ -382,6 +384,27 @@ export function AddSchoolPage() {
                     placeholder="MEDPRO.eyJzY2hvb2wiOi…"
                     required
                   />
+                </label>
+                <label>
+                  Tingkat sekolah (hanya dipakai saat sekolah baru; tidak bisa diganti kemudian)
+                  <select value={level} onChange={(e) => setLevel(e.target.value)}>
+                    <optgroup label="Sederajat SD & MI">
+                      <option value="SD">SD</option>
+                      <option value="MI">MI</option>
+                    </optgroup>
+                    <optgroup label="Sederajat SMP & MTs">
+                      <option value="SMP">SMP</option>
+                      <option value="MTS">MTs</option>
+                    </optgroup>
+                    <optgroup label="Sederajat SMA, SMK & MA">
+                      <option value="SMA">SMA</option>
+                      <option value="SMK">SMK</option>
+                      <option value="MA">MA</option>
+                    </optgroup>
+                    <optgroup label="Lainnya">
+                      <option value="KULIAH">Kuliahan / PT</option>
+                    </optgroup>
+                  </select>
                 </label>
                 <label>
                   Durasi langganan Cloud

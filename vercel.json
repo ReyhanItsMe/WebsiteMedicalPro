@@ -13,10 +13,22 @@
       "continue": true
     },
     {
+      "src": "^/addlicensepage/?$",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "no-store"
+      },
+      "continue": true
+    },
+    {
       "handle": "filesystem"
     },
     {
       "src": "^/addschoolpage/?$",
+      "dest": "/index.html"
+    },
+    {
+      "src": "^/addlicensepage/?$",
       "dest": "/index.html"
     },
     {

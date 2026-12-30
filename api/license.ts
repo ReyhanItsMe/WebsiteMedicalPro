@@ -45,10 +45,11 @@ function privateKey(): crypto.KeyObject {
   if (bytes.length !== 32) {
     throw new Error('LICENSE_PRIVATE_KEY harus PEM Ed25519 atau seed 32 byte (hex/base64)')
   }
-  return crypto.createPrivateKey({
-    key: { kty: 'OKP', crv: 'Ed25519', d: bytes.toString('base64url') },
-    format: 'jwk',
-  })
+  // PKCS8 DER = prefix tetap + seed 32 byte. JWK privat yang hanya memuat `d`
+  // ditolak Node ("Invalid JWK OKP key") karena JWK OKP privat wajib memuat `x`;
+  // menghitung `x` berarti menurunkan kunci publik dulu — jadi langsung DER saja.
+  const der = Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), bytes])
+  return crypto.createPrivateKey({ key: der, format: 'der', type: 'pkcs8' })
 }
 
 /** Pemeriksaan silang dengan public key tertanam di aplikasi (bila env tersedia). */

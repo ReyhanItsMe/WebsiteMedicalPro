@@ -4,6 +4,7 @@ import { emailMatches, verifyPassword } from './_lib/admin.js'
 import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
 import { clearCookies, requireSession } from './_lib/session.js'
 import { verifyLicense, type LicensePayload } from './_lib/license.js'
+import { rest } from './_lib/supabase.js'
 
 /**
  * Penerbitan kode lisensi offline (`MEDPRO.<payload>.<tanda tangan Ed25519>`)
@@ -136,7 +137,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const result = issue(school, tier, licenseId, issuedAt)
-    return ok(res, { result })
+    // Kode wajib tercatat di daftar resmi server (license_codes) — aplikasi
+    // menolak aktivasi kode yang tidak ada di daftar itu.
+    let registered = true
+    let warning: string | null = null
+    try {
+      await rest('license_codes', {
+        method: 'POST',
+        headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([
+          {
+            code: result.code,
+            kind: 'OFFLINE',
+            tier: result.tier,
+            note: `${result.license_id} · ${result.school} · terbit ${result.issued_at}`,
+          },
+        ]),
+      })
+    } catch {
+      registered = false
+      warning =
+        'Kode terbit tetapi GAGAL dicatat ke daftar resmi server; aktivasi di aplikasi akan ditolak. Terbitkan ulang dengan data yang sama (kode yang sama akan terbentuk kembali).'
+    }
+    return ok(res, { result, registered, warning })
   } catch (e) {
     return fail(res, 503, (e as Error).message)
   }

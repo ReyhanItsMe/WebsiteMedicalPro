@@ -60,6 +60,7 @@ export function AddLicensePage() {
   const [issuedAt, setIssuedAt] = useState(() => new Date().toISOString().slice(0, 10))
   const [confirmPassword, setConfirmPassword] = useState('')
   const [result, setResult] = useState<Issued | null>(null)
+  const [warning, setWarning] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
   const idleRef = useRef<number | undefined>(undefined)
@@ -171,8 +172,9 @@ export function AddLicensePage() {
     setBusy(true)
     setError(null)
     setResult(null)
+    setWarning(null)
     try {
-      const r = await api<{ result: Issued }>('license', {
+      const r = await api<{ result: Issued; warning?: string | null }>('license', {
         school,
         tier,
         license_id: licenseId,
@@ -180,6 +182,7 @@ export function AddLicensePage() {
         password: confirmPassword,
       })
       setResult(r.result)
+      setWarning(r.warning ?? null)
       setCopied(false)
       setConfirmPassword('')
     } catch (err) {
@@ -405,6 +408,12 @@ export function AddLicensePage() {
                     </button>
                   </div>
                 </div>
+
+                {warning && (
+                  <p className="result-card__warning" role="alert" style={{ color: '#b45309', fontWeight: 600, marginTop: 10 }}>
+                    ⚠ {warning}
+                  </p>
+                )}
 
                 <p className="result-card__note">
                   Sekolah selanjutnya memakai nama yang sama persis saat membuat Akun Pusat dan saat verifikasi token Cloud.

@@ -50,6 +50,8 @@ export function Footer() {
           <a href="#tangkapan">Tampilan</a>
           <a href="#harga">Harga</a>
           <a href="#faq">FAQ</a>
+          <a href="/terms">Ketentuan</a>
+          <a href="/privacy">Privasi</a>
           <a href={waLink(WA_GENERAL)} target="_blank" rel="noreferrer">
             WhatsApp
           </a>

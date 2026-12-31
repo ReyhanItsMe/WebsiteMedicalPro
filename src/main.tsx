@@ -3,17 +3,20 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { AddLicensePage } from './pages/AddLicense'
 import { AddSchoolPage } from './pages/AddSchool'
+import { PrivacyPage, TermsPage } from './pages/Legal'
 import './styles.css'
 
 /**
- * Rute situs: hanya `/` (landing), `/addschoolpage` dan `/addlicensepage`
- * (admin internal). Halaman admin sengaja tidak ditautkan dari UI publik dan
- * semua rute lain langsung dialihkan ke beranda.
+ * Rute situs: `/` (landing), `/terms` & `/privacy` (legal publik, ditautkan dari
+ * footer dan dari checkbox persetujuan di aplikasi), serta `/addschoolpage` dan
+ * `/addlicensepage` (admin internal, tidak ditautkan publik). Rute lain dialihkan
+ * ke beranda.
  */
 const path = window.location.pathname.replace(/\/+$/, '') || '/'
 const isAdmin = path === '/addschoolpage' || path === '/addlicensepage'
+const isLegal = path === '/privacy' || path === '/terms'
 
-if (!isAdmin && path !== '/') {
+if (!isAdmin && !isLegal && path !== '/') {
   window.location.replace('/')
 }
 
@@ -22,6 +25,20 @@ if (!root) throw new Error('Elemen #root tidak ditemukan')
 
 createRoot(root).render(
   <StrictMode>
-    {isAdmin ? (path === '/addlicensepage' ? <AddLicensePage /> : <AddSchoolPage />) : <App />}
+    {isAdmin ? (
+      path === '/addlicensepage' ? (
+        <AddLicensePage />
+      ) : (
+        <AddSchoolPage />
+      )
+    ) : isLegal ? (
+      path === '/privacy' ? (
+        <PrivacyPage />
+      ) : (
+        <TermsPage />
+      )
+    ) : (
+      <App />
+    )}
   </StrictMode>,
 )

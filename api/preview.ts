@@ -3,7 +3,7 @@ import { emailMatches, verifyPassword } from './_lib/admin.js'
 import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
 import { verifyLicense } from './_lib/license.js'
 import { clearCookies, requireSession } from './_lib/session.js'
-import { rpc } from './_lib/supabase.js'
+import { rpc , checkRate, clientIp } from './_lib/supabase.js'
 
 interface PreviewResult {
   action: 'CREATE' | 'RENEW'
@@ -23,6 +23,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   noStore(res)
   if (!allow(req, res, ['POST'])) return
   const email = requireSession(req, res)
+  const ip = clientIp(req)
+  try {
+    await checkRate('grant', ip, 60, 15)
+  } catch {
+    /* rate check gagal: lanjut (sesi + password + TOTP tetap melindungi) */
+  }
   if (!email || !emailMatches(email)) {
     // Sesi tidak valid/kedaluwarsa: buang cookie basi supaya browser tidak mengirim token rusak.
     clearCookies(res)

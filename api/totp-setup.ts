@@ -3,7 +3,7 @@ import { env, seal } from './_lib/crypto.js'
 import { emailMatches } from './_lib/admin.js'
 import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
 import { issueSession, pendingEmail } from './_lib/session.js'
-import { loadTotpSecret, saveTotpSecret } from './_lib/supabase.js'
+import { checkRate, clearPendingTotp, clientIp, loadPendingTotp, loadTotpSecret, logAttempt, RateLimited, savePendingTotp, saveTotpSecret } from './_lib/supabase.js'
 import { otpauthUrl, randomSecret, verifyTotp } from './_lib/totp.js'
 
 /**
@@ -29,22 +29,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (action === 'start') {
       if (stored) return fail(res, 400, 'Authenticator sudah pernah disiapkan. Masukkan kode 6 digit.')
       const secret = randomSecret(20)
-      // Belum disimpan: dikembalikan sekali untuk dipindai, lalu dikonfirmasi dengan kode.
+      // Rahasia MENUNGGU di server (terenkripsi) — tidak pernah diterima
+      // kembali dari body klien saat konfirmasi.
+      await savePendingTotp(secret)
       return ok(res, { secret, otpauth: otpauthUrl(secret, email), issuer: 'MedicalPro' })
     }
 
-    const provided = str(input, 'secret', 64)
-    if (!stored && !provided) {
-      return fail(res, 400, 'Authenticator belum disiapkan')
-    }
-
     if (action === 'confirm') {
-      const secret = provided || stored || ''
-      if (!verifyTotp(secret, code)) return fail(res, 401, 'Kode OTP salah atau sudah kedaluwarsa')
+      // Rate limit: maks 10 gagal / 15 menit per IP (TOTP 6 digit bisa diforce).
+      const ip = clientIp(req)
+      try {
+        await checkRate('totp', ip, 10, 15)
+      } catch (e) {
+        if (e instanceof RateLimited) return fail(res, 429, (e as Error).message)
+        console.error('totp: rate check gagal (lanjut)', (e as Error).message)
+      }
+      const pending = await loadPendingTotp()
+      const secret = stored || pending || ''
+      if (!secret) return fail(res, 400, 'Authenticator belum disiapkan')
+      if (!verifyTotp(secret, code)) {
+        await logAttempt('totp', ip, false)
+        return fail(res, 401, 'Kode OTP salah atau sudah kedaluwarsa')
+      }
       if (!stored) {
         env('SESSION_SECRET') // memastikan kunci enkripsi tersedia
         await saveTotpSecret(seal(secret))
       }
+      await clearPendingTotp()
+      await logAttempt('totp', ip, true)
       issueSession(res, email)
       return ok(res, { state: 'authenticated' })
     }

@@ -8,6 +8,9 @@ export const IDLE_SECONDS = 3600
 
 type Claims = { v: 1; sub: string; iat: number; exp: number; stage: 'pending' | 'full' }
 
+/** Umur absolut maksimum sesi (jam berjalan terus tidak memperpanjang). */
+const MAX_AGE_SECONDS = 8 * 3600
+
 function secret(): string {
   return env('SESSION_SECRET')
 }
@@ -26,6 +29,7 @@ function read(token: string | undefined): Claims | null {
     const claims = JSON.parse(fromB64url(payload).toString('utf8')) as Claims
     if (claims.v !== 1 || typeof claims.exp !== 'number') return null
     if (claims.exp * 1000 < Date.now()) return null
+    if (typeof claims.iat === 'number' && Date.now() / 1000 - claims.iat > MAX_AGE_SECONDS) return null
     return claims
   } catch {
     return null

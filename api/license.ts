@@ -4,7 +4,7 @@ import { emailMatches, verifyPassword } from './_lib/admin.js'
 import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
 import { clearCookies, requireSession } from './_lib/session.js'
 import { verifyLicense, type LicensePayload } from './_lib/license.js'
-import { rest } from './_lib/supabase.js'
+import { rest } checkRate, clientIp } from './_lib/supabase.js'
 
 /**
  * Penerbitan kode lisensi offline (`MEDPRO.<payload>.<tanda tangan Ed25519>`)
@@ -106,6 +106,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   noStore(res)
   if (!allow(req, res, ['POST'])) return
   const email = requireSession(req, res)
+  const ip = clientIp(req)
+  try {
+    await checkRate('grant', ip, 60, 15)
+  } catch {
+    /* rate check gagal: lanjut (sesi + password + TOTP tetap melindungi) */
+  }
   if (!email || !emailMatches(email)) {
     clearCookies(res)
     return fail(res, 401, 'Sesi berakhir. Masuk ulang.')

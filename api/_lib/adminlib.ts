@@ -27,6 +27,30 @@ export function requireAdmin(req: VercelRequest, res: VercelResponse): string | 
 }
 
 /** Pembungkus endpoint admin: no-store + metode + guard admin + penanganan galat. */
+// ---------- Rate limiting (anti-brute-force, backend-only) ----------
+// Sliding window per-IP per-warm-instance: 40 permintaan / 60 detik untuk
+// /api/admin/*. Cukup untuk admin page (polling 3 dtk = ~20 req/menit).
+
+const WINDOW_MS = 60_000
+const MAX_REQ = 40
+const hits = new Map<string, number[]>()
+
+export function rateLimit(req: VercelRequest, res: VercelResponse): boolean {
+  const fwd = String(req.headers['x-forwarded-for'] ?? '')
+  const ip = fwd.split(',')[0].trim() || 'unknown'
+  const now = Date.now()
+  const arr = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS)
+  arr.push(now)
+  hits.set(ip, arr)
+  if (hits.size > 5000) hits.clear() // pengaman memori
+  if (arr.length > MAX_REQ) {
+    res.setHeader('Retry-After', '60')
+    fail(res, 429, 'Terlalu banyak permintaan — coba lagi sebentar.')
+    return false
+  }
+  return true
+}
+
 export async function adminHandler(
   req: VercelRequest,
   res: VercelResponse,
@@ -34,6 +58,7 @@ export async function adminHandler(
   fn: () => Promise<void>,
 ): Promise<void> {
   noStore(res)
+  if (!rateLimit(req, res)) return
   if (methods.length && !methods.includes(req.method ?? 'GET')) {
     res.setHeader('Allow', methods.join(', '))
     fail(res, 405, 'Metode tidak diizinkan')

@@ -37,6 +37,18 @@
       "dest": "/index.html"
     },
     {
+      "src": "^/api/admin/maintenance-run/?$",
+      "dest": "/api/admin/any?action=maintenance-run"
+    },
+    {
+      "src": "^/api/admin/backup-run/?$",
+      "dest": "/api/admin/any?action=backup-run"
+    },
+    {
+      "src": "^/api/admin/(overview|database|storage|maintenance|backups|logs|settings|cron)/?$",
+      "dest": "/api/admin/any?action=$1"
+    },
+    {
       "handle": "filesystem"
     },
     {

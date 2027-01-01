@@ -7,7 +7,9 @@ import * as H from './_handlers.js'
  * Semua handler tetap memvalidasi sesi + email admin di server masing-masing.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const action = String((req.query as Record<string, unknown>).action ?? '')
+  const fromQuery = String((req.query as Record<string, unknown>).action ?? '')
+  const fromPath = ((req.headers['x-vercel-rewrite'] as string) ?? req.url ?? '').replace(/^.*\/api\/admin\//, '').replace(/[/?#].*$/, '')
+  const action = fromQuery || fromPath
   const map: Record<string, (req: VercelRequest, res: VercelResponse) => Promise<void>> = {
     overview: H.overview,
     database: H.database,

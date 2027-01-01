@@ -337,8 +337,11 @@ export async function settings(req: VercelRequest, res: VercelResponse) {
 export async function cron(req: VercelRequest, res: VercelResponse) {
   noStore(res)
   if ((req.method ?? 'GET') !== 'GET') return void fail(res, 405, 'Metode tidak diizinkan')
+  // Query bisa lewat rewrite (dest ?action=) — baca dari req.query, bukan req.url.
+  const q = req.query as Record<string, unknown>
   const url = new URL(req.url ?? '', 'https://x')
-  const key = url.searchParams.get('key') ?? ''
+  const key = String(q.key ?? url.searchParams.get('key') ?? '')
+  const jobParam = String(q.job ?? url.searchParams.get('job') ?? '')
   const bearer = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '').trim()
   let authed = false
   if (bearer && env('CRON_SECRET') && bearer === env('CRON_SECRET')) authed = true
@@ -351,7 +354,7 @@ export async function cron(req: VercelRequest, res: VercelResponse) {
   }
   if (!authed) return void fail(res, 401, 'Kunci cron tidak valid')
 
-  const job = url.searchParams.get('job') ?? 'periodic'
+  const job = jobParam || 'periodic'
   const wibNow = new Date(Date.now() + 7 * 3600 * 1000)
   const hariWib = new Date(wibNow).toISOString().slice(0, 10)
 

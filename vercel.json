@@ -58,11 +58,11 @@
     },
     {
       "src": "^/api/admin/cron-monthly/?$",
-      "dest": "/api/admin/any?action=cron&job=monthly&key=-RTqBCpeFO75GJfmCu-vZj5006ovblrc"
+      "dest": "/api/admin/any?action=cron&job=monthly"
     },
     {
       "src": "^/api/admin/cron-periodic/?$",
-      "dest": "/api/admin/any?action=cron&job=periodic&key=-RTqBCpeFO75GJfmCu-vZj5006ovblrc"
+      "dest": "/api/admin/any?action=cron&job=periodic"
     },
     {
       "handle": "filesystem"

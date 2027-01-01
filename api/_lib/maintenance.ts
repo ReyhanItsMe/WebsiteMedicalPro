@@ -1,4 +1,4 @@
-import { downloadText, ensureBucket, getConfigInt, logAdmin, uploadText } from './adminlib.js'
+import { deleteObject, downloadText, ensureBucket, getConfigInt, logAdmin, uploadText } from './adminlib.js'
 import { rest, rpc, type Json } from './supabase.js'
 
 // ============================================================
@@ -137,6 +137,22 @@ export async function createBackupStandalone(runId: number | null, kind: 'pre-ma
     })
     await logAdmin('backup', verified ? 'ok' : 'failed', `Backup ${kind} ${verified ? 'berhasil & terverifikasi' : 'gagal verifikasi'}: ${path}`, undefined, { path, size: content.length })
     if (!verified) throw new Error('Backup gagal verifikasi — cleanup dibatalkan')
+    // Kebijakan retensi: simpan N backup OK terbaru (admin_config.backup_keep).
+    // TIDAK PERNAH menghapus backup valid terakhir & tidak menyentuh backup gagal
+    // (tetap tersimpan untuk diagnosis).
+    try {
+      const keep = await getConfigInt('backup_keep', 6)
+      const okRows = await rest<Array<{ id: number; path: string | null }>>(
+        `${BACKUPS}?status=eq.OK&order=created_at.desc&select=id,path`,
+      )
+      for (const b of okRows.slice(keep)) {
+        if (b.path) await deleteObject('backups', b.path)
+        await rest(`${BACKUPS}?id=eq.${b.id}`, { method: 'DELETE' })
+        await logAdmin('backup', 'info', `Backup lama dihapus sesuai retensi (keep=${keep}): ${b.path}`)
+      }
+    } catch (e) {
+      await logAdmin('backup', 'warning', `Retensi backup dilewati: ${(e as Error).message.slice(0, 150)}`)
+    }
     return { id, path }
   } catch (e) {
     const msg = (e as Error).message

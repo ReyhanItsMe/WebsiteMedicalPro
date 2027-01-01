@@ -189,6 +189,14 @@ export async function ensureBucket(name: string): Promise<void> {
 }
 
 /** Unggah teks (JSON) ke Storage dan kembalikan path-nya. */
+export async function deleteObject(bucket: string, path: string): Promise<void> {
+  const res = await fetch(`${env('SUPABASE_URL').replace(/\/+$/, '')}/storage/v1/object/${bucket}/${path}`, {
+    method: 'DELETE',
+    headers: storageHeaders(),
+  })
+  if (!res.ok && res.status !== 404) throw new Error(`Hapus objek gagal: ${res.status}`)
+}
+
 export async function uploadText(bucket: string, path: string, content: string): Promise<void> {
   const res = await fetch(`${env('SUPABASE_URL').replace(/\/+$/, '')}/storage/v1/object/${bucket}/${path}`, {
     method: 'POST',

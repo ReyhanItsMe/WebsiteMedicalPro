@@ -345,17 +345,14 @@ export async function cron(req: VercelRequest, res: VercelResponse) {
   const bearer = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '').trim()
   let authed = false
   if (bearer && env('CRON_SECRET') && bearer === env('CRON_SECRET')) authed = true
-  let dbg = ''
   if (!authed && key) {
     try {
-      const cfg = await getConfig('cron_secret', '')
-      dbg = `len=${key.length}/${cfg.length}`
-      authed = key === cfg
-    } catch (e) {
-      dbg = `err=${(e as Error).message.slice(0, 120)}`
+      authed = key === (await getConfig('cron_secret', ''))
+    } catch {
+      authed = false
     }
   }
-  if (!authed) return void fail(res, 401, `Kunci cron tidak valid [${dbg}]`)
+  if (!authed) return void fail(res, 401, 'Kunci cron tidak valid')
 
   const job = jobParam || 'periodic'
   const wibNow = new Date(Date.now() + 7 * 3600 * 1000)

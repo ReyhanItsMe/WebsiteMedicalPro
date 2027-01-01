@@ -45,8 +45,24 @@
       "dest": "/api/admin/any?action=backup-run"
     },
     {
-      "src": "^/api/admin/(overview|database|storage|maintenance|backups|logs|settings|cron)/?$",
+      "src": "^/api/admin/(overview|database|storage|maintenance|backups|logs|settings)/?$",
       "dest": "/api/admin/any?action=$1"
+    },
+    {
+      "src": "^/api/admin/maintenance-run/?$",
+      "dest": "/api/admin/any?action=maintenance-run"
+    },
+    {
+      "src": "^/api/admin/backup-run/?$",
+      "dest": "/api/admin/any?action=backup-run"
+    },
+    {
+      "src": "^/api/admin/cron-monthly/?$",
+      "dest": "/api/admin/any?action=cron&job=monthly&key=-RTqBCpeFO75GJfmCu-vZj5006ovblrc"
+    },
+    {
+      "src": "^/api/admin/cron-periodic/?$",
+      "dest": "/api/admin/any?action=cron&job=periodic&key=-RTqBCpeFO75GJfmCu-vZj5006ovblrc"
     },
     {
       "handle": "filesystem"
@@ -77,11 +93,11 @@
   ],
   "crons": [
     {
-      "path": "/api/admin/cron?job=monthly&key=-RTqBCpeFO75GJfmCu-vZj5006ovblrc",
+      "path": "/api/admin/cron-monthly",
       "schedule": "0 19 1 * *"
     },
     {
-      "path": "/api/admin/cron?job=periodic&key=-RTqBCpeFO75GJfmCu-vZj5006ovblrc",
+      "path": "/api/admin/cron-periodic",
       "schedule": "0 18 * * *"
     }
   ]

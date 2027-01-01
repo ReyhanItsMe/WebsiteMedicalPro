@@ -103,6 +103,13 @@ cron secret lama **mati** (dirotasi).
 3. **Storage DELETE single-object 400** → `deleteObject` kini fallback ke endpoint bulk delete.
 4. Bug lama produksi: `api/grant.ts` & `api/license.ts` import rusak sejak `642025e` — diperbaiki,
    `npm run typecheck:api` kini bagian ritual sebelum rilis.
+5. **Migration `642025e` yang tertinggal**: langkah TOTP login gagal 400
+   `column admin_state.pending_totp_secret_enc does not exist` — commit audit-2 menyimpan TOTP
+   pending terenkripsi server-side tapi migration DB-nya tak pernah diterapkan. Diperbaiki lewat
+   migration `admin_state_pending_totp_secret_enc` (ADD COLUMN IF NOT EXISTS; kolom lama
+   `pending_totp_secret` dibiarkan — tak dipakai kode, tanpa kehilangan data). Kode website tak
+   berubah — skema DB yang tertinggal. Pelajaran: setiap perubahan yang menyentuh skema wajib
+   disertai migration di commit yang sama.
 
 ## 7. Remediasi keamanan secret (SELESAI)
 

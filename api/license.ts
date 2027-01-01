@@ -4,7 +4,7 @@ import { emailMatches, verifyPassword } from './_lib/admin.js'
 import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
 import { clearCookies, requireSession } from './_lib/session.js'
 import { verifyLicense, type LicensePayload } from './_lib/license.js'
-import { rest } checkRate, clientIp } from './_lib/supabase.js'
+import { checkRate, clientIp, rest } from './_lib/supabase.js'
 
 /**
  * Penerbitan kode lisensi offline (`MEDPRO.<payload>.<tanda tangan Ed25519>`)

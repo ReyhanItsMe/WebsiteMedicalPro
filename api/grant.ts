@@ -3,7 +3,7 @@ import { emailMatches, verifyPassword } from './_lib/admin.js'
 import { allow, body, fail, noStore, ok, str } from './_lib/http.js'
 import { verifyLicense } from './_lib/license.js'
 import { clearCookies, requireSession } from './_lib/session.js'
-import { rpc } checkRate, clientIp } from './_lib/supabase.js'
+import { checkRate, clientIp, rpc } from './_lib/supabase.js'
 
 const MONTHS = [1, 3, 6, 12]
 

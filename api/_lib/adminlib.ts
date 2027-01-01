@@ -190,11 +190,23 @@ export async function ensureBucket(name: string): Promise<void> {
 
 /** Unggah teks (JSON) ke Storage dan kembalikan path-nya. */
 export async function deleteObject(bucket: string, path: string): Promise<void> {
-  const res = await fetch(`${env('SUPABASE_URL').replace(/\/+$/, '')}/storage/v1/object/${bucket}/${path}`, {
+  const base = env('SUPABASE_URL').replace(/\/+$/, '')
+  // 1) Endpoint hapus-satu-objek.
+  let res = await fetch(`${base}/storage/v1/object/${bucket}/${encodeURIComponent(path)}`, {
     method: 'DELETE',
     headers: storageHeaders(),
   })
-  if (!res.ok && res.status !== 404) throw new Error(`Hapus objek gagal: ${res.status}`)
+  if (res.ok || res.status === 404) return
+  const body = (await res.text().catch(() => '')).slice(0, 180)
+  // 2) Fallback: endpoint bulk delete (DELETE /object/{bucket} + prefixes) —
+  //    beberapa versi storage menolak hapus-satu (400) tapi menerima bulk.
+  res = await fetch(`${base}/storage/v1/object/${bucket}`, {
+    method: 'DELETE',
+    headers: storageHeaders(),
+    body: JSON.stringify({ prefixes: [path] }),
+  })
+  if (res.ok || res.status === 404) return
+  throw new Error(`Hapus objek gagal: ${res.status} ${body}`)
 }
 
 export async function uploadText(bucket: string, path: string, content: string): Promise<void> {
